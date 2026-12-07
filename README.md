@@ -64,11 +64,20 @@ Output dataset: [`data/processed/rbi_cpi_repo_merged_2015_2026.csv`](data/proces
 ![Transmission Lag Cross-Correlogram](figures/03_transmission_lag.png)
 
 ### D. Structural Econometric Diagnostics (`src/econometrics.py`)
-- **Formal Stationarity (ADF & KPSS):** Confirms `Headline_CPI_YoY`, `Core_CPI_YoY`, and `Repo_Rate` are `I(1)` in levels and stationary `I(0)` after first-differencing (`d_CPI_YoY`, `d_Core_CPI_YoY`, `d_Repo`).
-- **Pre-Whitened CCF & Granger Causality:** Even after AR pre-whitening, lags **10, 14, and 18 months** remain significant; a bivariate **VAR(12)** confirms `d_Repo` Granger-causes `d_Core_CPI_YoY` ($F = 1.8638, p = 0.0473$) with no reverse causality ($p = 0.2450$).
-- **VAR Impulse Response & Asymmetry:** Visualizes the 24-month Cholesky IRF of `Δ Core CPI` to a `+25 bps` Repo hike and compares hike vs. cut transmission lags.
+- **Formal Stationarity (ADF & KPSS):** Confirms `Headline_CPI_YoY`, `Core_CPI_YoY`, and `Repo_Rate` are `I(1)` in levels and stationary `I(0)` after first-differencing (`d_CPI_YoY`, `d_Core_CPI_YoY`, `d_Repo`), while `IIP_Growth_YoY` is `I(0)` stationary.
+- **Jordà Local Projections (LP) with Newey-West HAC Bands:** Estimates $\pi^{\text{core}}_{t+h} - \pi^{\text{core}}_{t-1} = \alpha_h + \beta_h \Delta \text{Repo}_t + \sum_{j=1}^{p} \gamma_{h,j} X_{t-j} + \varepsilon_{t+h}$ controlling for lagged Core CPI, MoSPI IIP Growth, Brent Crude YoY, and USD/INR YoY. A `+25 bps` Repo hike yields significant Core CPI cooling of **-0.38 pp at h=14m** ($p = 0.0029$) and **-0.49 pp at h=18m** ($p < 0.0001$) with 90% and 95% HAC bands.
+- **Asymmetric Local Projections:** Separates rate hikes (`d_Repo_Hike`) from rate cuts (`d_Repo_Cut`) to test transmission asymmetry.
 
-![Structural Econometric Diagnostics](figures/04_econometric_diagnostics.png)
+![Jordà Local Projections & Asymmetric Transmission](figures/04_econometric_diagnostics.png)
+
+### E. 4-Variable SVAR, FEVD & Two-Stage Money Market Pass-Through
+- **4-Variable Monthly SVAR (`[IIP_Growth_YoY, Core_CPI_YoY, Brent_YoY, Repo_Rate]`):** Recursive Cholesky identification (policy ordered last) shows Core CPI Forecast Error Variance explained by Policy Repo Rate rising from `0.03%` at $h=1$ to **`12.27%` at $h=24$**.
+- **Two-Stage Pass-Through (`+100 bps` Repo Shock):**
+  - *Stage 1 (Money Market — WACR):* **`+62 bps`** at $h=0$ and **`+95 bps`** at $h=1$ ($p < 0.0001$).
+  - *Stage 1b (10-Year G-Sec Yield):* **`+22 bps`** at $h=0$, **`+38 bps`** at $h=1$, **`+74 bps`** at $h=18$.
+  - *Stage 2 (Core CPI YoY):* **`-1.53 pp`** at $h=14$ ($p = 0.0029$), **`-1.95 pp`** at $h=18$ ($p < 0.0001$).
+
+![4-Variable SVAR, FEVD & Two-Stage Pass-Through](figures/05_svar_fevd_passthrough.png)
 
 ---
 
@@ -76,20 +85,22 @@ Output dataset: [`data/processed/rbi_cpi_repo_merged_2015_2026.csv`](data/proces
 
 ```text
 macro-regime-econometrics/
+├── app.py                          # Interactive Streamlit dashboard (LP, SVAR/FEVD, Pass-Through, Taylor Rule)
 ├── data/
-│   ├── raw/                        # Original RBI DBIE Excel workbooks + MoSPI API CSVs
-│   └── processed/                  # rbi_cpi_repo_merged_2015_2026.csv (142 rows, 0 NaNs)
+│   ├── raw/                        # RBI DBIE Excel workbooks + cached MoSPI API & FRED macro CSVs
+│   └── processed/                  # Merged CPI/Repo/Market (142 rows) & Full Macro Panel +IIP (135 rows)
 ├── src/
 │   ├── __init__.py
-│   ├── data_pipeline.py            # Cleaning, base-consistent YoY, daily ffill, merge & validation
-│   ├── econometrics.py             # ADF/KPSS, pre-whitened CCF, VAR/IRF, Granger, Taylor rule
-│   ├── fetch_data.py               # Reproducible MoSPI eSankhyiki API fetcher
-│   └── visualize.py                # 300-DPI regime, decomposition, CCF & IRF figure generators
+│   ├── fetch_mospi.py              # Automated MoSPI eSankhyiki CPI & IIP ingestion + Pydantic validation
+│   ├── parse_rbi.py                # RBI DBIE parser + WACR, 10Y G-Sec, USD/INR, Brent Crude ingestion
+│   ├── data_pipeline.py            # Cleaning, base-consistent YoY, daily ffill, HP gap, merge & validation
+│   ├── econometrics.py             # ADF/KPSS, Newey-West HAC, Jordà LP, 4-var SVAR/FEVD, Taylor rule
+│   └── visualize.py                # 300-DPI regime, decomposition, CCF, LP & SVAR/FEVD figure generators
 ├── tests/
-│   ├── test_pipeline.py            # Data pipeline & basket-weight integrity tests
-│   └── test_econometrics.py        # Stationarity, VAR/IRF, Granger & CCF unit tests
+│   ├── test_pipeline.py            # Basket weights (1.0000), zero NaNs & Pydantic schema tests
+│   └── test_econometrics.py        # Stationarity, LP/HAC no-lookahead, 4-var SVAR/FEVD & Taylor rule tests
 ├── notebooks/
-│   └── 01_macro_regime_explorer.ipynb  # Interactive walkthrough with economic intuition & outputs
+│   └── 01_macro_regime_explorer.ipynb  # Modular walkthrough importing src/ & displaying all diagnostics
 ├── figures/                        # High-resolution 300 DPI PNG visualizations
 ├── pyproject.toml
 ├── requirements.txt
@@ -101,21 +112,22 @@ macro-regime-econometrics/
 # 1. Install dependencies
 pip install -r requirements.txt
 
-# 2. (Optional) Refresh latest MoSPI CPI data
-python -m src.fetch_data --base-year 2024
+# 2. (Optional) Refresh MoSPI CPI/IIP & FRED macro controls
+python -m src.fetch_mospi --dataset all --refresh
+python -m src.parse_rbi --refresh
 
-# 3. Rebuild the cleaned, merged dataset (2015-01 onward)
+# 3. Rebuild cleaned, zero-NaN merged datasets
 python -m src.data_pipeline
 
-# 4. Run full econometric diagnostics (ADF/KPSS, VAR, Granger, Taylor rule, regimes)
+# 4. Run full econometric diagnostics (ADF/KPSS, Jordà LP, 4-var SVAR/FEVD, Pass-Through, Taylor rule)
 python -m src.econometrics
 
 # 5. Regenerate all 300 DPI PNG charts
 python -m src.visualize
 
-# 6. Run automated unit tests
-python -m unittest discover -s tests -v
+# 6. Run automated pytest suite
+pytest -v
 
-# 7. Explore interactively
-jupyter notebook notebooks/01_macro_regime_explorer.ipynb
+# 7. Launch interactive Streamlit dashboard
+streamlit run app.py
 ```

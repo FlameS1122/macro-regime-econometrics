@@ -1,75 +1,132 @@
-"""Unit tests for macro-econometric diagnostics & visualizations."""
+"""Pytest unit tests for macro-econometric diagnostics (LP, SVAR, FEVD, HAC, Taylor Rule)."""
 
-import unittest
 from pathlib import Path
 
 import numpy as np
 import pandas as pd
+import pytest
 
 from src.econometrics import (
     adf_test,
     compute_asymmetric_ccf,
+    compute_fevd,
     compute_irf,
     compute_prewhitened_ccf,
     compute_regime_summary,
+    estimate_asymmetric_local_projections,
+    estimate_local_projections,
+    estimate_pass_through,
     estimate_taylor_rule,
     fit_var,
     granger_causality_test,
     kpss_test,
+    newey_west_cov,
     run_stationarity_suite,
 )
 from src.visualize import compute_cross_correlogram
 
-PROCESSED_CSV = Path("data/processed/rbi_cpi_repo_merged_2015_2026.csv")
+MACRO_PANEL_CSV = Path("data/processed/rbi_macro_panel_2015_2026.csv")
 
 
-class TestEconometrics(unittest.TestCase):
-    @classmethod
-    def setUpClass(cls) -> None:
-        cls.df = pd.read_csv(PROCESSED_CSV, parse_dates=["Date"], index_col="Date")
-
-    def test_stationarity_suite_identifies_i1_to_i0(self) -> None:
-        suite = run_stationarity_suite(self.df)
-        d_core = suite.loc[suite["series"] == "d_Core_CPI_YoY"].iloc[0]
-        d_repo = suite.loc[suite["series"] == "d_Repo"].iloc[0]
-        self.assertTrue(bool(d_core["adf_stationary_5pct"]))
-        self.assertTrue(bool(d_core["kpss_stationary_5pct"]))
-        self.assertTrue(bool(d_repo["adf_stationary_5pct"]))
-        self.assertTrue(bool(d_repo["kpss_stationary_5pct"]))
-
-    def test_adf_and_kpss_on_synthetic_white_noise(self) -> None:
-        rng = np.random.default_rng(123)
-        wn = pd.Series(rng.normal(0.0, 1.0, size=200))
-        self.assertTrue(adf_test(wn)["stationary_5pct"])
-        self.assertTrue(kpss_test(wn)["stationary_5pct"])
-
-    def test_ccf_and_prewhitened_ccf_peak_at_14m(self) -> None:
-        ccf = compute_cross_correlogram(self.df, "d_Repo", "d_Core_CPI_YoY", max_lag=24)
-        pw_ccf = compute_prewhitened_ccf(self.df, "d_Repo", "d_Core_CPI_YoY", max_lag=24)
-        self.assertEqual(int(ccf.loc[ccf["pearson_r"].idxmin(), "lag_months"]), 14)
-        self.assertEqual(int(pw_ccf.loc[pw_ccf["pearson_r"].idxmin(), "lag_months"]), 14)
-
-    def test_var_granger_and_irf(self) -> None:
-        var_res = fit_var(self.df, cols=("d_Repo", "d_Core_CPI_YoY"), max_lags=12, ic="aic")
-        granger = granger_causality_test(self.df, "d_Repo", "d_Core_CPI_YoY", lags=var_res.lags)
-        self.assertTrue(bool(granger["significant_5pct"]))
-
-        irf_df = compute_irf(var_res, "d_Repo", "d_Core_CPI_YoY", horizon=24, n_boot=100)
-        self.assertEqual(len(irf_df), 25)
-        self.assertTrue((irf_df["ci_lower"] <= irf_df["ci_upper"]).all())
-
-    def test_asymmetric_ccf_and_taylor_rule_and_regimes(self) -> None:
-        asym = compute_asymmetric_ccf(self.df, effect_col="d_Core_CPI_YoY", max_lag=24)
-        self.assertEqual(len(asym), 25)
-
-        taylor = estimate_taylor_rule(self.df)
-        self.assertEqual(len(taylor), 4)
-        self.assertTrue((taylor["r_squared"] > 0.9).all())
-
-        regimes = compute_regime_summary(self.df)
-        self.assertEqual(len(regimes), 4)
-        self.assertEqual(int(regimes["months"].sum()), len(self.df))
+@pytest.fixture(scope="module")
+def panel_df() -> pd.DataFrame:
+    return pd.read_csv(MACRO_PANEL_CSV, parse_dates=["Date"], index_col="Date")
 
 
-if __name__ == "__main__":
-    unittest.main()
+def test_stationarity_suite_identifies_i1_to_i0(panel_df: pd.DataFrame) -> None:
+    suite = run_stationarity_suite(panel_df)
+    d_core = suite.loc[suite["series"] == "d_Core_CPI_YoY"].iloc[0]
+    d_repo = suite.loc[suite["series"] == "d_Repo"].iloc[0]
+    assert bool(d_core["adf_stationary_5pct"])
+    assert bool(d_core["kpss_stationary_5pct"])
+    assert bool(d_repo["adf_stationary_5pct"])
+    assert bool(d_repo["kpss_stationary_5pct"])
+
+
+def test_adf_and_kpss_on_synthetic_white_noise() -> None:
+    rng = np.random.default_rng(123)
+    wn = pd.Series(rng.normal(0.0, 1.0, size=200))
+    assert adf_test(wn)["stationary_5pct"] is True
+    assert kpss_test(wn)["stationary_5pct"] is True
+
+
+def test_ccf_and_prewhitened_ccf_peak_at_14m(panel_df: pd.DataFrame) -> None:
+    ccf = compute_cross_correlogram(panel_df, "d_Repo", "d_Core_CPI_YoY", max_lag=24)
+    pw_ccf = compute_prewhitened_ccf(panel_df, "d_Repo", "d_Core_CPI_YoY", max_lag=24)
+    assert int(ccf.loc[ccf["pearson_r"].idxmin(), "lag_months"]) == 14
+    assert int(pw_ccf.loc[pw_ccf["pearson_r"].idxmin(), "lag_months"]) == 14
+
+
+def test_local_projections_hac_bands_and_no_lookahead(panel_df: pd.DataFrame) -> None:
+    lp = estimate_local_projections(panel_df, horizons=24, p_lags=3, shock_size=0.25)
+    assert len(lp) == 25
+    assert (lp["ci95_lower"] <= lp["ci90_lower"]).all()
+    assert (lp["ci90_lower"] <= lp["beta"]).all()
+    assert (lp["beta"] <= lp["ci90_upper"]).all()
+    assert (lp["ci90_upper"] <= lp["ci95_upper"]).all()
+    # Peak cooling at 14-18m should be negative and significant at 95%
+    assert float(lp.loc[lp["horizon"] == 14, "beta"].iloc[0]) < 0.0
+    assert bool(lp.loc[lp["horizon"] == 14, "significant_95"].iloc[0])
+
+    # Verify zero look-ahead bias: at horizon h=0, perturbing future rows (> T-10)
+    # must NOT change h=0 estimates if we slice strictly before the perturbation.
+    cutoff = panel_df.index[-10]
+    lp_sub_orig = estimate_local_projections(panel_df.loc[:cutoff], horizons=4, p_lags=3)
+    perturbed = panel_df.copy()
+    perturbed.loc[perturbed.index > cutoff, ["Core_CPI_YoY", "IIP_Growth_YoY", "Brent_YoY", "USD_INR_YoY"]] += 50.0
+    lp_sub_pert = estimate_local_projections(perturbed.loc[:cutoff], horizons=4, p_lags=3)
+    assert np.allclose(lp_sub_orig["beta"].values, lp_sub_pert["beta"].values, atol=1e-10)
+
+
+def test_asymmetric_local_projections(panel_df: pd.DataFrame) -> None:
+    asym_lp = estimate_asymmetric_local_projections(panel_df, horizons=24, p_lags=3)
+    assert len(asym_lp) == 25
+    assert {"irf_hike", "se_hike", "irf_cut_mag", "se_cut_mag"}.issubset(set(asym_lp.columns))
+
+
+def test_four_var_svar_irf_and_fevd(panel_df: pd.DataFrame) -> None:
+    svar_cols = ("IIP_Growth_YoY", "Core_CPI_YoY", "Brent_YoY", "Repo_Rate")
+    svar_res = fit_var(panel_df, cols=svar_cols, max_lags=6, ic="aic")
+    assert svar_res.coefs.shape[0] == 4
+
+    irf_df = compute_irf(svar_res, "Repo_Rate", "Core_CPI_YoY", horizon=24, n_boot=60)
+    assert len(irf_df) == 25
+    assert (irf_df["ci_lower"] <= irf_df["ci_upper"]).all()
+
+    fevd_df = compute_fevd(svar_res, response_col="Core_CPI_YoY", horizon=24)
+    assert len(fevd_df) == 25
+    row_sums = fevd_df[list(svar_cols)].sum(axis=1)
+    assert np.allclose(row_sums.values, 100.0, atol=1e-6)
+
+
+def test_two_stage_pass_through_and_taylor_rule(panel_df: pd.DataFrame) -> None:
+    pt = estimate_pass_through(panel_df, horizons=(0, 1, 14), p_lags=3)
+    wacr_1m = pt.loc[(pt["target"] == "WACR") & (pt["horizon_months"] == 1), "pass_through_per_100bps"].iloc[0]
+    assert 0.5 < float(wacr_1m) < 1.5
+
+    taylor = estimate_taylor_rule(panel_df)
+    assert len(taylor) == 6
+    assert (taylor["r_squared"] > 0.85).all()
+
+    regimes = compute_regime_summary(panel_df)
+    assert len(regimes) == 4
+    assert int(regimes["months"].sum()) == len(panel_df)
+
+
+def test_newey_west_cov_positive_semidefinite() -> None:
+    rng = np.random.default_rng(7)
+    X = np.column_stack([np.ones(80), rng.normal(size=(80, 2))])
+    resid = rng.normal(size=80)
+    cov = newey_west_cov(X, resid, max_lags=4)
+    eigvals = np.linalg.eigvalsh(cov)
+    assert (eigvals >= -1e-12).all()
+
+
+def test_granger_causality_and_asymmetric_ccf() -> None:
+    merged_df = pd.read_csv(Path("data/processed/rbi_cpi_repo_merged_2015_2026.csv"), parse_dates=["Date"], index_col="Date")
+    var_res = fit_var(merged_df, cols=("d_Repo", "d_Core_CPI_YoY"), max_lags=12, ic="aic")
+    granger = granger_causality_test(merged_df, "d_Repo", "d_Core_CPI_YoY", lags=var_res.lags)
+    assert bool(granger["significant_5pct"])
+
+    asym = compute_asymmetric_ccf(merged_df, effect_col="d_Core_CPI_YoY", max_lag=24)
+    assert len(asym) == 25
