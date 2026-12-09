@@ -1,0 +1,83 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  html,
+  body {
+    background-color: #0b0b0d;
+    color: #f5f2eb;
+    font-family: "Space Grotesk", system-ui, sans-serif;
+    font-variant-numeric: tabular-nums;
+    overflow-x: hidden;
+  }
+}
+
+/* Street-art halftone asphalt canvas */
+.street-canvas {
+  background-color: #0b0b0d;
+  background-image:
+    radial-gradient(circle at 72% 24%, rgba(255, 46, 76, 0.08), transparent 42%),
+    radial-gradient(circle at 20% 78%, rgba(0, 229, 255, 0.06), transparent 45%),
+    radial-gradient(rgba(255, 255, 255, 0.055) 1px, transparent 1px);
+  background-size: 100% 100%, 100% 100%, 22px 22px;
+}
+
+.watermark-outline {
+  font-family: "Syne", "Barlow Condensed", sans-serif;
+  font-weight: 800;
+  font-size: clamp(4.8rem, 15.5vw, 15rem);
+  line-height: 0.85;
+  letter-spacing: -0.04em;
+  color: transparent;
+  -webkit-text-stroke: 1.5px rgba(255, 255, 255, 0.085);
+  user-select: none;
+  pointer-events: none;
+  white-space: nowrap;
+}
+
+.mono-label {
+  font-family: "JetBrains Mono", monospace;
+  font-size: 0.72rem;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+}
+
+.brutal-shadow-red {
+  box-shadow: 4px 4px 0px #ff2e4c;
+}
+
+.brutal-shadow-volt {
+  box-shadow: 4px 4px 0px #d4ff00;
+}
+
+.brutal-shadow-cyan {
+  box-shadow: 4px 4px 0px #00e5ff;
+}
+
+/* KaTeX math display styling inside dark editorial containers */
+.katex-box .katex-display {
+  margin: 0.25rem 0;
+  text-align: left;
+  overflow-x: auto;
+  overflow-y: hidden;
+}
+.katex-box .katex {
+  font-size: 0.96rem;
+  color: #f5f2eb;
+}
+
+/* Crisp brutalist scrollbar */
+::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+::-webkit-scrollbar-track {
+  background: #0b0b0d;
+}
+::-webkit-scrollbar-thumb {
+  background: rgba(255, 255, 255, 0.22);
+}
+::-webkit-scrollbar-thumb:hover {
+  background: #ff2e4c;
+}

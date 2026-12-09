@@ -17,7 +17,7 @@ from src.data_pipeline import (
     _fy_month_to_month_end,
     load_and_clean_repo_rate,
 )
-from src.fetch_mospi import MospiCPIRecord, MospiIIPRecord
+from src.fetch_mospi import CPI_CACHE_FILES, MospiCPIRecord, MospiIIPRecord, fetch_mospi_cpi
 from src.parse_rbi import RBIRepoRecord
 
 RAW_DIR = Path("data/raw")
@@ -90,3 +90,11 @@ def test_pydantic_schema_validation() -> None:
         MospiIIPRecord(year=2024, month="January", index=-5.0)
     with pytest.raises(ValidationError):
         RBIRepoRecord(effective_date="2024-01-01", repo_rate=30.0)
+
+
+def test_mospi_cpi_cache_filenames_and_loading() -> None:
+    for base_year, fname in CPI_CACHE_FILES.items():
+        path = RAW_DIR / fname
+        assert path.exists()
+        df = fetch_mospi_cpi(base_year=base_year, cache_path=path, refresh=False)
+        assert not df.empty

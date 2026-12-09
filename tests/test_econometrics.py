@@ -83,6 +83,20 @@ def test_asymmetric_local_projections(panel_df: pd.DataFrame) -> None:
     assert len(asym_lp) == 25
     assert {"irf_hike", "se_hike", "irf_cut_mag", "se_cut_mag"}.issubset(set(asym_lp.columns))
 
+    # Deduplicating d_Repo in control_cols must give identical results
+    asym_dup = estimate_asymmetric_local_projections(
+        panel_df, control_cols=("Core_CPI_YoY", "d_Repo"), horizons=12, p_lags=2
+    )
+    asym_clean = estimate_asymmetric_local_projections(
+        panel_df, control_cols=("Core_CPI_YoY",), horizons=12, p_lags=2
+    )
+    assert np.allclose(asym_dup["irf_hike"].values, asym_clean["irf_hike"].values, atol=1e-10)
+
+    # Short sample insufficient for horizon should return NaN rather than spurious 0.0
+    short_asym = estimate_asymmetric_local_projections(panel_df.iloc[-25:], horizons=24, p_lags=3)
+    assert int(short_asym.loc[short_asym["horizon"] == 24, "n_obs"].iloc[0]) == 0
+    assert np.isnan(short_asym.loc[short_asym["horizon"] == 24, "irf_hike"].iloc[0])
+
 
 def test_four_var_svar_irf_and_fevd(panel_df: pd.DataFrame) -> None:
     svar_cols = ("IIP_Growth_YoY", "Core_CPI_YoY", "Brent_YoY", "Repo_Rate")
@@ -130,3 +144,22 @@ def test_granger_causality_and_asymmetric_ccf() -> None:
 
     asym = compute_asymmetric_ccf(merged_df, effect_col="d_Core_CPI_YoY", max_lag=24)
     assert len(asym) == 25
+
+    # Constant-zero hike/cut slice should yield NaN cleanly without failing
+    no_hike = merged_df.loc["2020-01-31":"2021-12-31"]
+    asym_zero = compute_asymmetric_ccf(no_hike, effect_col="d_Core_CPI_YoY", max_lag=4)
+    assert asym_zero["r_hike"].isna().all()
+
+
+def test_export_web_json_schema_and_no_nan(tmp_path: Path) -> None:
+    import json
+    from src.export_web_json import export_web_json
+
+    out = export_web_json(output_path=tmp_path / "macro_results.json")
+    payload = json.loads(out.read_text(encoding="utf-8"))
+    assert payload["metadata"]["months_total"] == 142
+    assert payload["metadata"]["panel_months"] == 135
+    assert payload["metadata"]["peak_ccf_lag"] == 14
+    assert len(payload["series"]) == 142
+    assert len(payload["lp_core"]) == 25
+    assert len(payload["svar_fevd"]) == 25

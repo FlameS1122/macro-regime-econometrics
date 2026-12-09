@@ -137,17 +137,22 @@ def estimate_asymmetric_local_projections(
     p_lags: int = 3,
     shock_size: float = 0.25,
 ) -> pd.DataFrame:
-    ctrls = [c for c in control_cols if c in df.columns] + ["d_Repo"]
+    ctrls = [c for c in control_cols if c in df.columns]
+    if "d_Repo" not in ctrls:
+        ctrls.append("d_Repo")
     reg_base = pd.concat([df["d_Repo"].clip(lower=0.0).rename("hike"), (-df["d_Repo"]).clip(lower=0.0).rename("cut_mag"), _lag_matrix(df, ctrls, p_lags)], axis=1)
     y_base = df[target_col].shift(1)
     rows = []
     for h in range(horizons + 1):
         work = pd.concat([(df[target_col].shift(-h) - y_base).rename("dep"), reg_base], axis=1).dropna()
+        if len(work) < work.shape[1] + 5:
+            rows.append({"horizon": h, "irf_hike": np.nan, "se_hike": np.nan, "irf_cut_mag": np.nan, "se_cut_mag": np.nan, "n_obs": int(len(work))})
+            continue
         y = work["dep"].to_numpy(dtype=float)
         X = np.column_stack([np.ones(len(work)), work.drop(columns=["dep"]).to_numpy(dtype=float)])
         beta, resid, _ = _ols(X, y)
         cov = newey_west_cov(X, resid, max_lags=max(h, 1))
-        rows.append({"horizon": h, "irf_hike": float(beta[1] * shock_size), "se_hike": float(np.sqrt(max(cov[1, 1], 1e-16))) * shock_size, "irf_cut_mag": float(beta[2] * shock_size), "se_cut_mag": float(np.sqrt(max(cov[2, 2], 1e-16))) * shock_size, "n_obs": int(len(work))})
+        rows.append({"horizon": h, "irf_hike": float(beta[1] * shock_size), "se_hike": float(np.sqrt(max(cov[1, 1], 1e-16))) * abs(shock_size), "irf_cut_mag": float(beta[2] * shock_size), "se_cut_mag": float(np.sqrt(max(cov[2, 2], 1e-16))) * abs(shock_size), "n_obs": int(len(work))})
     return pd.DataFrame(rows)
 
 
@@ -179,16 +184,23 @@ def compute_prewhitened_ccf(df: pd.DataFrame, cause_col: str = "d_Repo", effect_
     return pd.DataFrame(rows)
 
 
+def _safe_pearsonr(x: pd.Series, y: pd.Series) -> Tuple[float, float]:
+    if x.nunique() < 2 or y.nunique() < 2:
+        return np.nan, np.nan
+    r_val, p_val = stats.pearsonr(x, y)
+    return float(r_val), float(p_val)
+
+
 def compute_asymmetric_ccf(df: pd.DataFrame, effect_col: str = "d_Core_CPI_YoY", max_lag: int = 24) -> pd.DataFrame:
     hike, cut_mag = df["d_Repo"].clip(lower=0.0), (-df["d_Repo"]).clip(lower=0.0)
     rows = []
     for k in range(max_lag + 1):
         eff_k = df[effect_col].shift(-k)
         ph, pc = pd.concat([hike, eff_k], axis=1).dropna(), pd.concat([cut_mag, eff_k], axis=1).dropna()
-        rh, pvh = stats.pearsonr(ph.iloc[:, 0], ph.iloc[:, 1])
-        rc, pvc = stats.pearsonr(pc.iloc[:, 0], pc.iloc[:, 1])
+        rh, pvh = _safe_pearsonr(ph.iloc[:, 0], ph.iloc[:, 1])
+        rc, pvc = _safe_pearsonr(pc.iloc[:, 0], pc.iloc[:, 1])
         ci = 1.96 / np.sqrt(len(ph))
-        rows.append({"lag_months": k, "r_hike": float(rh), "p_hike": float(pvh), "r_cut_mag": float(rc), "p_cut_mag": float(pvc), "ci_95": float(ci), "hike_sig": bool(abs(rh) > ci), "cut_sig": bool(abs(rc) > ci)})
+        rows.append({"lag_months": k, "r_hike": rh, "p_hike": pvh, "r_cut_mag": rc, "p_cut_mag": pvc, "ci_95": float(ci), "hike_sig": bool(not np.isnan(rh) and abs(rh) > ci), "cut_sig": bool(not np.isnan(rc) and abs(rc) > ci)})
     return pd.DataFrame(rows)
 
 

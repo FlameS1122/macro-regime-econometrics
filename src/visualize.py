@@ -13,6 +13,7 @@ import pandas as pd
 from scipy import stats
 
 from src.econometrics import (
+    _safe_pearsonr,
     compute_fevd,
     compute_irf,
     estimate_asymmetric_local_projections,
@@ -42,9 +43,9 @@ def compute_cross_correlogram(df: pd.DataFrame, cause_col: str = "d_Repo", effec
     rows = []
     for k in range(max_lag + 1):
         paired = pd.concat([df[cause_col], df[effect_col].shift(-k)], axis=1).dropna()
-        r_val, p_val = stats.pearsonr(paired.iloc[:, 0], paired.iloc[:, 1])
+        r_val, p_val = _safe_pearsonr(paired.iloc[:, 0], paired.iloc[:, 1])
         ci = 1.96 / np.sqrt(len(paired))
-        rows.append({"lag_months": k, "pearson_r": float(r_val), "p_value": float(p_val), "n_obs": len(paired), "ci_95": float(ci), "significant": bool(abs(r_val) > ci)})
+        rows.append({"lag_months": k, "pearson_r": r_val, "p_value": p_val, "n_obs": len(paired), "ci_95": float(ci), "significant": bool(not np.isnan(r_val) and abs(r_val) > ci)})
     return pd.DataFrame(rows)
 
 

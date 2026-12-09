@@ -109,10 +109,10 @@ def fetch_fred_series(series_id: str, col_name: str, cache_path: Path, agg: str 
 
     raw = pd.read_csv(cache_path)
     dcol, vcol = raw.columns[0], raw.columns[1]
-    raw[dcol] = pd.to_datetime(raw[dcol])
+    raw[dcol] = pd.to_datetime(raw[dcol], errors="coerce")
     raw[vcol] = pd.to_numeric(raw[vcol], errors="coerce")
     raw = raw.dropna(subset=[dcol, vcol])
-    for row in raw.tail(10).to_dict(orient="records"):
+    for row in raw.to_dict(orient="records"):
         MacroSeriesRecord(obs_date=row[dcol].date(), value=float(row[vcol]))
 
     s = raw.set_index(dcol)[vcol].sort_index()

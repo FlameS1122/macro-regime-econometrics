@@ -1,0 +1,79 @@
+# Warm editorial + precision analytics theme for RBI Monetary Policy Explorer
+# Cream workspace (#F3EFE6), elevated cream cards (#FAF8F4), deep espresso sidebar (#1A1817),
+# burnt-orange accent (#E85D1A), Fraunces display headings & Plus Jakarta Sans UI.
+
+[theme]
+base = "light"
+primaryColor = "#E85D1A"
+backgroundColor = "#F3EFE6"
+secondaryBackgroundColor = "#FAF8F4"
+textColor = "#181615"
+linkColor = "#C94A0C"
+borderColor = "#E2DBD0"
+codeBackgroundColor = "#EFEAE0"
+codeTextColor = "#423D37"
+
+blueColor = "#0369A1"
+greenColor = "#0D9488"
+yellowColor = "#D97706"
+orangeColor = "#E85D1A"
+redColor = "#C0392B"
+violetColor = "#6D28D9"
+grayColor = "#68625B"
+
+font = "'Plus Jakarta Sans':https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap"
+headingFont = "'Fraunces':https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600;9..144,700&display=swap"
+codeFont = "'JetBrains Mono':https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600&display=swap"
+
+baseFontSize = 14
+baseFontWeight = 400
+codeFontSize = "12.5px"
+headingFontSizes = ["32px", "22px", "17px", "15px", "14px", "12px"]
+headingFontWeights = [700, 600, 600, 600, 600, 600]
+metricValueFontSize = "1.75rem"
+metricValueFontWeight = 700
+
+baseRadius = "12px"
+buttonRadius = "999px"
+showWidgetBorder = true
+showSidebarBorder = false
+linkUnderline = false
+paddingTop = "1rem"
+paddingBottom = "2.5rem"
+
+chartCategoricalColors = [
+    "#E85D1A",
+    "#181615",
+    "#0D9488",
+    "#D97706",
+    "#0369A1",
+    "#7C3AED",
+]
+chartSequentialColors = [
+    "#FCECE2",
+    "#F9D5BF",
+    "#F5B895",
+    "#F0996A",
+    "#EC7B41",
+    "#E85D1A",
+    "#C84C12",
+    "#A33C0D",
+    "#7D2C09",
+    "#571E06",
+]
+
+dataframeBorderColor = "#E2DBD0"
+dataframeHeaderBackgroundColor = "#EFEAE0"
+dataframeHeaderTextColor = "#4B453F"
+
+[theme.sidebar]
+backgroundColor = "#1A1817"
+secondaryBackgroundColor = "#262321"
+codeBackgroundColor = "#262321"
+textColor = "#F5F2EB"
+codeTextColor = "#F5F2EB"
+borderColor = "#35302D"
+primaryColor = "#E85D1A"
+linkColor = "#FF8C52"
+paddingTop = "1.25rem"
+paddingBottom = "1.5rem"
