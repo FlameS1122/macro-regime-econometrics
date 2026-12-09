@@ -1,11 +1,10 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
-  AnimatePresence,
   motion,
   useMotionValue,
   useSpring,
 } from "framer-motion";
-import { Menu } from "lucide-react";
+import { ArrowLeft, Menu } from "lucide-react";
 import { CommandDrawer } from "./components/CommandDrawer";
 import { HeroCover } from "./components/HeroCover";
 import { MethodologyModal } from "./components/MethodologyModal";
@@ -353,25 +352,23 @@ export function App() {
       onMouseMove={handleMouseMove}
       className="min-h-screen bg-[#0B0B0D]"
     >
-      <AnimatePresence mode="wait">
-        {showCover ? (
-          <HeroCover
-            key="cover"
-            data={data}
-            activeMonths={activeSeries.length}
-            onEnterExplorer={enterExplorer}
-            onOpenDrawer={() => setDrawerOpen(true)}
-            onOpenMethodology={() => setMethodologyOpen(true)}
-          />
-        ) : (
-          <motion.div
-            key="explorer"
-            initial={{ opacity: 0, y: 12 }}
-            animate={{ opacity: 1, y: 0 }}
-            exit={{ opacity: 0, y: 12 }}
-            transition={{ duration: 0.26, ease: [0.22, 1, 0.36, 1] }}
-            className="street-canvas relative flex min-h-screen flex-col justify-between overflow-hidden px-5 py-4 md:px-10 md:py-6"
-          >
+      {showCover ? (
+        <HeroCover
+          key="cover"
+          data={data}
+          activeMonths={activeSeries.length}
+          onEnterExplorer={enterExplorer}
+          onOpenDrawer={() => setDrawerOpen(true)}
+          onOpenMethodology={() => setMethodologyOpen(true)}
+        />
+      ) : (
+        <motion.div
+          key="explorer"
+          initial={{ opacity: 0, y: 12 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ duration: 0.28, ease: [0.22, 1, 0.36, 1] }}
+          className="street-canvas relative flex min-h-screen flex-col justify-between overflow-hidden px-5 py-4 md:px-10 md:py-6"
+        >
             {/* Street-Art Bauhaus Left Color Edge Strip */}
             <div
               aria-hidden="true"
@@ -394,9 +391,15 @@ export function App() {
                 >
                   <Menu className="h-4 w-4" />
                 </button>
-                <span className="hidden -rotate-1 bg-[#D4FF00] px-2 py-0.5 font-mono text-[10px] font-bold uppercase tracking-[0.14em] text-[#0B0B0D] xl:inline-block">
-                  MACRO-REGIME-ECONOMETRICS
-                </span>
+                <button
+                  type="button"
+                  onClick={returnToCover}
+                  aria-label="Return to cover page"
+                  className="hidden items-center gap-1.5 border border-white/25 bg-[#0B0B0D] px-2.5 py-1 font-mono text-[10px] font-bold uppercase tracking-[0.14em] text-[#D4FF00] transition hover:border-[#D4FF00] hover:bg-[#D4FF00] hover:text-[#0B0B0D] sm:inline-flex"
+                >
+                  <ArrowLeft className="h-3 w-3" />
+                  COVER
+                </button>
               </div>
 
               <button
@@ -493,18 +496,15 @@ export function App() {
             style={{ x: parallaxX, y: parallaxY }}
             className="pointer-events-none absolute inset-x-0 top-[56%] z-0 flex -translate-y-1/2 justify-center"
           >
-            <AnimatePresence mode="wait">
-              <motion.div
-                key={currentView.watermark}
-                initial={{ opacity: 0, scale: 0.96 }}
-                animate={{ opacity: 1, scale: 1 }}
-                exit={{ opacity: 0, scale: 1.02 }}
-                transition={{ duration: 0.45, ease: [0.22, 1, 0.36, 1] }}
-                className="watermark-outline"
-              >
-                {currentView.watermark}
-              </motion.div>
-            </AnimatePresence>
+            <motion.div
+              key={currentView.watermark}
+              initial={{ opacity: 0, scale: 0.96 }}
+              animate={{ opacity: 1, scale: 1 }}
+              transition={{ duration: 0.35, ease: [0.22, 1, 0.36, 1] }}
+              className="watermark-outline"
+            >
+              {currentView.watermark}
+            </motion.div>
           </motion.div>
 
           {/* Dedicated Telemetry Reticle Header Strip (zero overlap with chart grid) */}
@@ -526,14 +526,12 @@ export function App() {
 
           {/* Animated Chapter Stage */}
           <div className="relative z-10 w-full pt-2">
-            <AnimatePresence mode="wait">
-              <motion.div
-                key={currentView.id}
-                initial={{ opacity: 0, y: 12 }}
-                animate={{ opacity: 1, y: 0 }}
-                exit={{ opacity: 0, y: -12 }}
-                transition={{ duration: 0.24, ease: [0.22, 1, 0.36, 1] }}
-              >
+            <motion.div
+              key={currentView.id}
+              initial={{ opacity: 0, y: 12 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ duration: 0.26, ease: [0.22, 1, 0.36, 1] }}
+            >
                 {currentView.id === "overview" && (
                   <OverviewView
                     series={activeSeries}
@@ -570,7 +568,6 @@ export function App() {
                   />
                 )}
               </motion.div>
-            </AnimatePresence>
           </div>
         </section>
       </main>
@@ -628,9 +625,8 @@ export function App() {
           </span>
         </div>
       </footer>
-          </motion.div>
-        )}
-      </AnimatePresence>
+        </motion.div>
+      )}
 
       <CommandDrawer
         open={drawerOpen}
