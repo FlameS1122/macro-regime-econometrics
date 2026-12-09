@@ -8,7 +8,7 @@ from typing import Any, Dict
 import pandas as pd
 import streamlit as st
 
-from src.econometrics import (
+from econometrics.models import (
     compute_fevd,
     compute_irf,
     compute_regime_summary,
@@ -18,7 +18,7 @@ from src.econometrics import (
     estimate_taylor_rule,
     fit_var,
 )
-from src.visualize import compute_cross_correlogram
+from econometrics.plots import compute_cross_correlogram
 
 st.set_page_config(
     page_title="RBI Monetary Transmission (2015–2026)",
@@ -270,8 +270,8 @@ def _base_echarts(y_name: str = "", x_name: str = "") -> Dict[str, Any]:
 @st.cache_data
 def load_data() -> tuple[pd.DataFrame, pd.DataFrame]:
     return (
-        pd.read_csv(Path("data/processed/rbi_macro_panel_2015_2026.csv"), parse_dates=["Date"], index_col="Date"),
-        pd.read_csv(Path("data/processed/rbi_cpi_repo_merged_2015_2026.csv"), parse_dates=["Date"], index_col="Date"),
+        pd.read_csv(Path("datasets/processed/rbi_macro_panel_2015_2026.csv"), parse_dates=["Date"], index_col="Date"),
+        pd.read_csv(Path("datasets/processed/rbi_cpi_repo_merged_2015_2026.csv"), parse_dates=["Date"], index_col="Date"),
     )
 
 
