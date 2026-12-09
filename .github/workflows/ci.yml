@@ -26,10 +26,10 @@ jobs:
           pip install -r requirements.txt
 
       - name: Run data pipeline
-        run: python -m src.data_pipeline
+        run: python -m econometrics.pipeline
 
       - name: Run econometric diagnostics
-        run: python -m src.econometrics
+        run: python -m econometrics.models
 
       - name: Run unit tests
         run: pytest -v

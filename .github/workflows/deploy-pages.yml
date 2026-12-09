@@ -26,20 +26,23 @@ jobs:
         with:
           node-version: "22"
           cache: "npm"
-          cache-dependency-path: web/package-lock.json
+          cache-dependency-path: frontend/package-lock.json
 
-      - name: Install web dependencies
-        working-directory: web
+      - name: Install frontend dependencies
+        working-directory: frontend
         run: npm ci
 
+      - name: Setup Pages
+        uses: actions/configure-pages@v5
+
       - name: Build production bundle
-        working-directory: web
+        working-directory: frontend
         run: npm run build
 
       - name: Upload Pages artifact
         uses: actions/upload-pages-artifact@v3
         with:
-          path: web/dist
+          path: frontend/dist
 
   deploy:
     environment:
