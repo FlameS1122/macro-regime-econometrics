@@ -6,7 +6,7 @@ import pandas as pd
 import pytest
 from pydantic import ValidationError
 
-from src.data_pipeline import (
+from econometrics.pipeline import (
     WEIGHT_CORE_2012,
     WEIGHT_CORE_2024,
     WEIGHT_ELEC_FUEL_2024,
@@ -17,12 +17,12 @@ from src.data_pipeline import (
     _fy_month_to_month_end,
     load_and_clean_repo_rate,
 )
-from src.fetch_mospi import CPI_CACHE_FILES, MospiCPIRecord, MospiIIPRecord, fetch_mospi_cpi
-from src.parse_rbi import RBIRepoRecord
+from econometrics.mospi_ingest import CPI_CACHE_FILES, MospiCPIRecord, MospiIIPRecord, fetch_mospi_cpi
+from econometrics.rbi_fred_ingest import RBIRepoRecord
 
-RAW_DIR = Path("data/raw")
-PROCESSED_CSV = Path("data/processed/rbi_cpi_repo_merged_2015_2026.csv")
-MACRO_PANEL_CSV = Path("data/processed/rbi_macro_panel_2015_2026.csv")
+RAW_DIR = Path("datasets/raw")
+PROCESSED_CSV = Path("datasets/processed/rbi_cpi_repo_merged_2015_2026.csv")
+MACRO_PANEL_CSV = Path("datasets/processed/rbi_macro_panel_2015_2026.csv")
 
 
 def test_basket_weights_sum_to_one() -> None:

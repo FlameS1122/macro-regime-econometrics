@@ -6,7 +6,7 @@ import numpy as np
 import pandas as pd
 import pytest
 
-from src.econometrics import (
+from econometrics.models import (
     adf_test,
     compute_asymmetric_ccf,
     compute_fevd,
@@ -23,9 +23,9 @@ from src.econometrics import (
     newey_west_cov,
     run_stationarity_suite,
 )
-from src.visualize import compute_cross_correlogram
+from econometrics.plots import compute_cross_correlogram
 
-MACRO_PANEL_CSV = Path("data/processed/rbi_macro_panel_2015_2026.csv")
+MACRO_PANEL_CSV = Path("datasets/processed/rbi_macro_panel_2015_2026.csv")
 
 
 @pytest.fixture(scope="module")
@@ -137,7 +137,7 @@ def test_newey_west_cov_positive_semidefinite() -> None:
 
 
 def test_granger_causality_and_asymmetric_ccf() -> None:
-    merged_df = pd.read_csv(Path("data/processed/rbi_cpi_repo_merged_2015_2026.csv"), parse_dates=["Date"], index_col="Date")
+    merged_df = pd.read_csv(Path("datasets/processed/rbi_cpi_repo_merged_2015_2026.csv"), parse_dates=["Date"], index_col="Date")
     var_res = fit_var(merged_df, cols=("d_Repo", "d_Core_CPI_YoY"), max_lags=12, ic="aic")
     granger = granger_causality_test(merged_df, "d_Repo", "d_Core_CPI_YoY", lags=var_res.lags)
     assert bool(granger["significant_5pct"])
@@ -153,7 +153,7 @@ def test_granger_causality_and_asymmetric_ccf() -> None:
 
 def test_export_web_json_schema_and_no_nan(tmp_path: Path) -> None:
     import json
-    from src.export_web_json import export_web_json
+    from econometrics.web_export import export_web_json
 
     out = export_web_json(output_path=tmp_path / "macro_results.json")
     payload = json.loads(out.read_text(encoding="utf-8"))
