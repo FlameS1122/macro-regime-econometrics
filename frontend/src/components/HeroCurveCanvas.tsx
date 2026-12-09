@@ -5,16 +5,9 @@ interface HeroCurveCanvasProps {
   series: MacroSeriesPoint[];
 }
 
-interface Vec3 {
-  x: number;
-  y: number;
-  z: number;
-}
-
 interface Projected {
   x: number;
   y: number;
-  depth: number;
 }
 
 interface Shockwave {
@@ -92,37 +85,53 @@ export const HeroCurveCanvas: React.FC<HeroCurveCanvasProps> = ({ series }) => {
     const mapY = (v: number) => ((v - minVal) / (maxVal - minVal) - 0.36) * 1.15;
     const mapX = (i: number) => ((i / Math.max(n - 1, 1)) - 0.5) * 2.75;
 
+    const xCoords = new Float64Array(n);
+    const headlineY = new Float64Array(n);
+    const coreY = new Float64Array(n);
+    const repoY = new Float64Array(n);
+    const headlinePts: Projected[] = Array.from({ length: n }, () => ({ x: 0, y: 0 }));
+    const headlineFloorPts: Projected[] = Array.from({ length: n }, () => ({ x: 0, y: 0 }));
+    const corePts: Projected[] = Array.from({ length: n }, () => ({ x: 0, y: 0 }));
+    const repoPts: Projected[] = Array.from({ length: n }, () => ({ x: 0, y: 0 }));
+
     let peakIdx = 0;
-    for (let i = 1; i < n; i++) {
+    for (let i = 0; i < n; i++) {
+      xCoords[i] = mapX(i);
+      headlineY[i] = mapY(series[i].Headline_CPI_YoY);
+      coreY[i] = mapY(series[i].Core_CPI_YoY);
+      repoY[i] = mapY(series[i].Repo_Rate);
       if (series[i].Headline_CPI_YoY > series[peakIdx].Headline_CPI_YoY) {
         peakIdx = i;
       }
     }
 
-    const project = (pt: Vec3, yaw: number, pitch: number): Projected => {
-      const baseYaw = -0.26 + yaw;
-      const basePitch = 0.24 + pitch;
-
-      const cosY = Math.cos(baseYaw);
-      const sinY = Math.sin(baseYaw);
-      const x1 = pt.x * cosY + pt.z * sinY;
-      const z1 = -pt.x * sinY + pt.z * cosY;
-
-      const cosP = Math.cos(basePitch);
-      const sinP = Math.sin(basePitch);
-      const y2 = pt.y * cosP - z1 * sinP;
-      const z2 = pt.y * sinP + z1 * cosP;
-
-      const camDist = 3.4;
-      const persp = camDist / Math.max(camDist + z2, 0.6);
-      const scale = Math.min(width, height * 1.35) * 0.44;
-
-      return {
-        x: width * 0.54 + x1 * persp * scale,
-        y: height * 0.57 - y2 * persp * scale,
-        depth: z2,
-      };
+    const projectPoint = (
+      px: number,
+      py: number,
+      pz: number,
+      cosY: number,
+      sinY: number,
+      cosP: number,
+      sinP: number,
+      scale: number,
+      ox: number,
+      oy: number,
+      out: Projected
+    ) => {
+      const x1 = px * cosY + pz * sinY;
+      const z1 = -px * sinY + pz * cosY;
+      const y2 = py * cosP - z1 * sinP;
+      const z2 = py * sinP + z1 * cosP;
+      const persp = 3.4 / Math.max(3.4 + z2, 0.6);
+      out.x = ox + x1 * persp * scale;
+      out.y = oy - y2 * persp * scale;
     };
+
+    const tmpPt: Projected = { x: 0, y: 0 };
+    const bandCorners: Projected[] = Array.from({ length: 4 }, () => ({ x: 0, y: 0 }));
+    const y2 = mapY(2.0);
+    const y6 = mapY(6.0);
+    const floorY = mapY(0) - 0.08;
 
     let rafId = 0;
     const startTime = performance.now();
@@ -137,14 +146,20 @@ export const HeroCurveCanvas: React.FC<HeroCurveCanvasProps> = ({ series }) => {
         currentPitch += (targetPitch - currentPitch) * 0.06;
       }
 
+      const cosY = Math.cos(-0.26 + currentYaw);
+      const sinY = Math.sin(-0.26 + currentYaw);
+      const cosP = Math.cos(0.24 + currentPitch);
+      const sinP = Math.sin(0.24 + currentPitch);
+      const scale = Math.min(width, height * 1.35) * 0.44;
+      const ox = width * 0.54;
+      const oy = height * 0.57;
+
       ctx.clearRect(0, 0, width, height);
 
       // 1. Constructivist Bauhaus Geometric Background Wedges & Stencil Circles
-      ctx.save();
       const cx = width * 0.74 + currentYaw * 160;
       const cy = height * 0.36 - currentPitch * 140;
 
-      // Acid-lime hollow geometric circle + rotating crosshair ring
       ctx.strokeStyle = "rgba(212, 255, 0, 0.12)";
       ctx.lineWidth = 2;
       ctx.beginPath();
@@ -161,7 +176,6 @@ export const HeroCurveCanvas: React.FC<HeroCurveCanvasProps> = ({ series }) => {
       ctx.stroke();
       ctx.restore();
 
-      // Diagonal street-stencil crimson triangle wedge on lower-left
       const triX = width * 0.12 - currentYaw * 90;
       const triY = height * 0.78 + currentPitch * 70;
       ctx.strokeStyle = "rgba(255, 46, 76, 0.16)";
@@ -172,32 +186,23 @@ export const HeroCurveCanvas: React.FC<HeroCurveCanvasProps> = ({ series }) => {
       ctx.lineTo(triX + 145, triY + 12);
       ctx.closePath();
       ctx.stroke();
-      ctx.restore();
 
       // 2. 3D Floor Halftone Matrix & Constructivist Grid
-      const floorY = mapY(0) - 0.08;
-      ctx.save();
       for (let gx = 0; gx <= 24; gx++) {
         const x = -1.4 + (gx / 24) * 2.8;
+        ctx.fillStyle = gx % 4 === 0 ? "rgba(212, 255, 0, 0.22)" : "rgba(255, 255, 255, 0.10)";
         for (let gz = 0; gz <= 4; gz++) {
           const z = -0.44 + (gz / 4) * 0.88;
-          const p = project({ x, y: floorY, z }, currentYaw, currentPitch);
-          ctx.fillStyle =
-            gx % 4 === 0 ? "rgba(212, 255, 0, 0.22)" : "rgba(255, 255, 255, 0.10)";
-          ctx.fillRect(p.x - 1, p.y - 1, 2, 2);
+          projectPoint(x, floorY, z, cosY, sinY, cosP, sinP, scale, ox, oy, tmpPt);
+          ctx.fillRect(tmpPt.x - 1, tmpPt.y - 1, 2, 2);
         }
       }
-      ctx.restore();
 
       // 3. 2%–6% FIT Band Translucent Cyan Plane
-      const y2 = mapY(2.0);
-      const y6 = mapY(6.0);
-      const bandCorners = [
-        project({ x: -1.38, y: y6, z: -0.26 }, currentYaw, currentPitch),
-        project({ x: 1.38, y: y6, z: -0.26 }, currentYaw, currentPitch),
-        project({ x: 1.38, y: y2, z: 0.26 }, currentYaw, currentPitch),
-        project({ x: -1.38, y: y2, z: 0.26 }, currentYaw, currentPitch),
-      ];
+      projectPoint(-1.38, y6, -0.26, cosY, sinY, cosP, sinP, scale, ox, oy, bandCorners[0]);
+      projectPoint(1.38, y6, -0.26, cosY, sinY, cosP, sinP, scale, ox, oy, bandCorners[1]);
+      projectPoint(1.38, y2, 0.26, cosY, sinY, cosP, sinP, scale, ox, oy, bandCorners[2]);
+      projectPoint(-1.38, y2, 0.26, cosY, sinY, cosP, sinP, scale, ox, oy, bandCorners[3]);
       ctx.save();
       ctx.fillStyle = "rgba(0, 229, 255, 0.035)";
       ctx.beginPath();
@@ -213,27 +218,14 @@ export const HeroCurveCanvas: React.FC<HeroCurveCanvasProps> = ({ series }) => {
       ctx.stroke();
       ctx.restore();
 
-      // Project all 142 monthly coordinates
-      const headlinePts: Projected[] = [];
-      const headlineFloorPts: Projected[] = [];
-      const corePts: Projected[] = [];
-      const repoPts: Projected[] = [];
-
+      // Project all monthly coordinates into pre-allocated buffers
       for (let i = 0; i < n; i++) {
-        const x = mapX(i);
-        const pulseWave = reducedMotion
-          ? 0
-          : Math.sin(i * 0.12 - drift) * 0.015;
-        const hY = mapY(series[i].Headline_CPI_YoY) + pulseWave;
-        const cY = mapY(series[i].Core_CPI_YoY) + pulseWave * 0.6;
-        const rY = mapY(series[i].Repo_Rate);
-
-        headlinePts.push(project({ x, y: hY, z: 0.02 }, currentYaw, currentPitch));
-        headlineFloorPts.push(
-          project({ x, y: floorY, z: 0.02 }, currentYaw, currentPitch)
-        );
-        corePts.push(project({ x, y: cY, z: -0.24 }, currentYaw, currentPitch));
-        repoPts.push(project({ x, y: rY, z: 0.24 }, currentYaw, currentPitch));
+        const x = xCoords[i];
+        const pulseWave = reducedMotion ? 0 : Math.sin(i * 0.12 - drift) * 0.015;
+        projectPoint(x, headlineY[i] + pulseWave, 0.02, cosY, sinY, cosP, sinP, scale, ox, oy, headlinePts[i]);
+        projectPoint(x, floorY, 0.02, cosY, sinY, cosP, sinP, scale, ox, oy, headlineFloorPts[i]);
+        projectPoint(x, coreY[i] + pulseWave * 0.6, -0.24, cosY, sinY, cosP, sinP, scale, ox, oy, corePts[i]);
+        projectPoint(x, repoY[i], 0.24, cosY, sinY, cosP, sinP, scale, ox, oy, repoPts[i]);
       }
 
       // 4. Stencil Geometric Pillars (highlighting >6% breaches in Acid Lime / Crimson)

@@ -100,7 +100,7 @@ export const CommandDrawer: React.FC<CommandDrawerProps> = ({
 
               {/* 1. Chapter Index */}
               <div className="mt-6">
-                <div className="mono-label mb-3 text-[10px] text-[#8A8A93]">
+                <div className="mono-label mb-3 text-[10px] text-[#8F8F99]">
                   01 // CHAPTER INDEX
                 </div>
                 <div className="space-y-1.5">
@@ -160,13 +160,13 @@ export const CommandDrawer: React.FC<CommandDrawerProps> = ({
 
               {/* 2. Interactive Controls */}
               <div className="mt-6 border-t border-white/10 pt-5">
-                <div className="mono-label mb-3 text-[10px] text-[#8A8A93]">
+                <div className="mono-label mb-3 text-[10px] text-[#8F8F99]">
                   02 // INTERACTIVE TELEMETRY CONTROLS
                 </div>
 
                 {/* Date Window Filter */}
                 <div className="mb-4">
-                  <div className="mono-label mb-2 text-[10px] text-[#F4F4F6]/80">
+                  <div className="mono-label mb-2 text-[10px] text-[#F5F2EB]/80">
                     DATE WINDOW (VIEWS 01–02)
                   </div>
                   <div className="grid grid-cols-1 gap-1.5">
@@ -221,7 +221,7 @@ export const CommandDrawer: React.FC<CommandDrawerProps> = ({
 
             {/* 3. Quick Links */}
             <div className="mt-6 border-t border-white/10 pt-5">
-              <div className="mono-label mb-3 text-[10px] text-[#8A8A93]">
+              <div className="mono-label mb-3 text-[10px] text-[#8F8F99]">
                 03 // QUICK LINKS &amp; EXPORTS
               </div>
               <div className="grid grid-cols-1 gap-2 font-mono text-[11px] tracking-widest">
@@ -231,41 +231,41 @@ export const CommandDrawer: React.FC<CommandDrawerProps> = ({
                     onClose();
                     onOpenMethodology();
                   }}
-                  className="flex items-center justify-between border border-white/15 px-3 py-2 text-[#F4F4F6] transition hover:border-[#E63946] hover:text-[#E63946]"
+                  className="flex items-center justify-between border border-white/15 px-3 py-2 text-[#F5F2EB] transition hover:border-[#FF2E4C] hover:text-[#FF2E4C]"
                 >
                   <span className="inline-flex items-center gap-2">
                     <BookOpen className="h-3.5 w-3.5" /> METHODOLOGY EQUATIONS
                   </span>
-                  <span className="text-[10px] text-[#8A8A93]">MODAL</span>
+                  <span className="text-[10px] text-[#8F8F99]">MODAL</span>
                 </button>
 
                 <button
                   type="button"
                   onClick={onDownloadCsv}
-                  className="flex items-center justify-between border border-white/15 px-3 py-2 text-[#F4F4F6] transition hover:border-white/45"
+                  className="flex items-center justify-between border border-white/15 px-3 py-2 text-[#F5F2EB] transition hover:border-white/45"
                 >
                   <span className="inline-flex items-center gap-2">
                     <FileSpreadsheet className="h-3.5 w-3.5" /> DOWNLOAD CSV SUMMARY
                   </span>
-                  <span className="text-[10px] text-[#8A8A93]">.CSV</span>
+                  <span className="text-[10px] text-[#8F8F99]">.CSV</span>
                 </button>
 
                 <a
                   href={`${import.meta.env.BASE_URL}macro_results.json`}
                   download="macro_results.json"
-                  className="flex items-center justify-between border border-white/15 px-3 py-2 text-[#F4F4F6] transition hover:border-white/45"
+                  className="flex items-center justify-between border border-white/15 px-3 py-2 text-[#F5F2EB] transition hover:border-white/45"
                 >
                   <span className="inline-flex items-center gap-2">
                     <Download className="h-3.5 w-3.5" /> DOWNLOAD TELEMETRY JSON
                   </span>
-                  <span className="text-[10px] text-[#8A8A93]">.JSON</span>
+                  <span className="text-[10px] text-[#8F8F99]">.JSON</span>
                 </a>
 
                 <a
                   href="https://github.com/FlameS1122/macro-regime-econometrics"
                   target="_blank"
                   rel="noreferrer"
-                  className="flex items-center justify-between border border-white/10 px-3 py-2 text-[#8A8A93] transition hover:border-white/35 hover:text-white"
+                  className="flex items-center justify-between border border-white/10 px-3 py-2 text-[#8F8F99] transition hover:border-white/35 hover:text-white"
                 >
                   <span className="inline-flex items-center gap-2">
                     <ExternalLink className="h-3.5 w-3.5" /> GITHUB REPOSITORY

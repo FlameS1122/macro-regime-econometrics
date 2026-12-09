@@ -271,7 +271,7 @@ export const DecompositionView: React.FC<{
       </div>
 
       <div className="h-[195px] w-full">
-        <ResponsiveContainer width="100%" height="100%" minWidth={260} minHeight={240}>
+        <ResponsiveContainer width="100%" height="100%" minWidth={260} minHeight={160}>
           <LineChart data={series} syncId="decomp" margin={{ top: 14, right: 16, left: -12, bottom: 0 }}>
             <CartesianGrid stroke={C.grid} vertical={false} />
             <XAxis dataKey="label" hide />
@@ -293,7 +293,7 @@ export const DecompositionView: React.FC<{
           <span className="text-[#00E5FF]">POSITIVE = RESTRICTIVE STANCE</span>
         </div>
         <div className="h-[135px] w-full">
-          <ResponsiveContainer width="100%" height="100%" minWidth={260} minHeight={240}>
+          <ResponsiveContainer width="100%" height="100%" minWidth={260} minHeight={110}>
             <ComposedChart data={series} syncId="decomp" margin={{ top: 6, right: 16, left: -12, bottom: 4 }}>
               <CartesianGrid stroke={C.grid} vertical={false} />
               <XAxis dataKey="label" tick={AXIS_TICK} axisLine={{ stroke: "rgba(255,255,255,0.14)" }} tickLine={false} interval={xInterval} />
@@ -422,6 +422,10 @@ const ConfidenceRibbonSvg: React.FC<{
   showSecondary = true,
 }) => {
   const [hoverIdx, setHoverIdx] = useState<number | null>(null);
+  useEffect(() => {
+    setHoverIdx(null);
+  }, [animKey]);
+
   const W = 820;
   const H = 340;
   const pad = { top: 24, right: 24, bottom: 36, left: 54 };
@@ -430,8 +434,9 @@ const ConfidenceRibbonSvg: React.FC<{
 
   const maxH = horizons[horizons.length - 1] || 24;
   const [yMin, yMax] = yDomain;
+  const ySpan = yMax - yMin || 1;
   const sx = (h: number) => pad.left + (h / maxH) * plotW;
-  const sy = (v: number) => pad.top + ((yMax - v) / (yMax - yMin)) * plotH;
+  const sy = (v: number) => pad.top + ((yMax - v) / ySpan) * plotH;
 
   const bandPolygon = (lo: number[], hi: number[]) => {
     const top = horizons.map((h, i) => `${sx(h).toFixed(1)},${sy(hi[i]).toFixed(1)}`);
@@ -663,15 +668,16 @@ export const SvarPassThroughView: React.FC<{
   data: MacroResultsPayload;
   shockBps: ShockBps;
   highlightId: string | null;
-}> = ({ data, shockBps, highlightId }) => {
+  lockedHighlightId?: string | null;
+}> = ({ data, shockBps, highlightId, lockedHighlightId }) => {
   const [panel, setPanel] = useState<"passthrough" | "fevd" | "irf">("passthrough");
   const [soloPt, setSoloPt] = useState<"WACR" | "GSec_10Y" | "Core_CPI_YoY" | null>(null);
   const [soloFevd, setSoloFevd] = useState<string | null>(null);
 
   useEffect(() => {
-    if (highlightId === "fevd") setPanel("fevd");
-    else if (highlightId === "stage1" || highlightId === "stage2") setPanel("passthrough");
-  }, [highlightId]);
+    if (lockedHighlightId === "fevd") setPanel("fevd");
+    else if (lockedHighlightId === "stage1" || lockedHighlightId === "stage2") setPanel("passthrough");
+  }, [lockedHighlightId]);
 
   const ptScale = shockBps / 100;
   const irfScale = shockBps / 25;

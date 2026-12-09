@@ -258,7 +258,7 @@ export function App() {
     a.href = url;
     a.download = `rbi_macro_${dateWindow}_${activeSeries.length}m.csv`;
     a.click();
-    URL.revokeObjectURL(url);
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
   }, [activeSeries, dateWindow]);
 
   const currentView = VIEWS[activeIdx];
@@ -287,10 +287,26 @@ export function App() {
   const activeLast = activeSeries[activeSeries.length - 1] ?? data.series[data.series.length - 1];
   const activeBreachGt6 = activeSeries.filter((s) => s.Headline_CPI_YoY > 6.0).length;
   const activeBreachLt2 = activeSeries.filter((s) => s.Headline_CPI_YoY < 2.0).length;
-  const activeCoreMean =
-    activeSeries.length > 0
-      ? activeSeries.reduce((acc, s) => acc + s.Core_CPI_YoY, 0) / activeSeries.length
-      : m.core_mean;
+
+  const seriesStats = (vals: number[]) => {
+    if (!vals.length) return { mean: 0, std: 0, min: 0, max: 0 };
+    const mean = vals.reduce((a, b) => a + b, 0) / vals.length;
+    const variance =
+      vals.length > 1
+        ? vals.reduce((a, b) => a + (b - mean) ** 2, 0) / (vals.length - 1)
+        : 0;
+    return {
+      mean,
+      std: Math.sqrt(variance),
+      min: Math.min(...vals),
+      max: Math.max(...vals),
+    };
+  };
+
+  const foodStats = seriesStats(activeSeries.map((s) => s.Food_CPI_YoY));
+  const coreStats = seriesStats(activeSeries.map((s) => s.Core_CPI_YoY));
+  const realStats = seriesStats(activeSeries.map((s) => s.Real_Repo_Rate));
+  const activeCoreMean = activeSeries.length > 0 ? coreStats.mean : m.core_mean;
 
   const peakPoint = activeSeries.reduce(
     (best, pt) => (pt.Headline_CPI_YoY > best.Headline_CPI_YoY ? pt : best),
@@ -326,9 +342,9 @@ export function App() {
       { id: "breaches", title: "FIT BREACH MONTHS", value: `${activeBreachGt6} >6%`, detail: `${activeBreachLt2} <2% (${activeSeries.length}M)`, accent: "white" },
     ],
     decomposition: [
-      { id: "food", title: "FOOD VOLATILITY", value: `STD ${m.food_std.toFixed(2)}%`, detail: `${m.food_min.toFixed(2)}% TO +${m.food_max.toFixed(2)}%`, accent: "crimson" },
-      { id: "core", title: "CORE VOLATILITY", value: `STD ${m.core_std.toFixed(2)}%`, detail: "3.07% TO 7.09%", accent: "white" },
-      { id: "real", title: "EX-POST REAL RATE", value: `+${m.real_rate_mean.toFixed(2)}% AVG`, detail: `MIN ${m.real_rate_min.toFixed(2)}%`, accent: "white" },
+      { id: "food", title: "FOOD VOLATILITY", value: `STD ${foodStats.std.toFixed(2)}%`, detail: `${foodStats.min.toFixed(2)}% TO ${foodStats.max >= 0 ? "+" : ""}${foodStats.max.toFixed(2)}%`, accent: "crimson" },
+      { id: "core", title: "CORE VOLATILITY", value: `STD ${coreStats.std.toFixed(2)}%`, detail: `${coreStats.min.toFixed(2)}% TO ${coreStats.max.toFixed(2)}%`, accent: "white" },
+      { id: "real", title: "EX-POST REAL RATE", value: `${realStats.mean >= 0 ? "+" : ""}${realStats.mean.toFixed(2)}% AVG`, detail: `MIN ${realStats.min.toFixed(2)}%`, accent: "white" },
     ],
     transmission: [
       { id: "peak", title: "PEAK TRANSMISSION", value: `${m.peak_ccf_r.toFixed(4)} r`, detail: `LAG ${m.peak_ccf_lag}M (P=${m.peak_ccf_p.toFixed(4)})`, accent: "crimson" },
@@ -438,7 +454,7 @@ export function App() {
       <main className="relative z-10 my-auto grid flex-1 grid-cols-1 items-center gap-8 py-4 lg:grid-cols-[240px_1fr]">
         {/* Fixed Left Vertical Navigation Rail (Single Primary Chapter Selector) */}
         <aside className="hidden lg:flex lg:flex-col lg:justify-center lg:gap-5 lg:border-r lg:border-white/10 lg:pr-6">
-          <div className="mono-label text-[10px] text-[#8A8A93]">
+          <div className="mono-label text-[10px] text-[#8F8F99]">
             TELEMETRY MODULES
           </div>
           <nav className="relative flex flex-col gap-3" aria-label="Primary modules">
@@ -450,7 +466,7 @@ export function App() {
                   type="button"
                   onClick={() => selectChapter(idx)}
                   className={`group relative flex items-center gap-3 whitespace-nowrap py-0.5 text-left transition ${
-                    active ? "text-white" : "text-[#8A8A93] hover:text-[#F4F4F6]"
+                    active ? "text-white" : "text-[#8F8F99] hover:text-[#F5F2EB]"
                   }`}
                 >
                   <span className="relative flex h-3 w-5 shrink-0 items-center">
@@ -475,12 +491,12 @@ export function App() {
             })}
           </nav>
 
-          <div className="mt-5 space-y-0.5 border-t border-white/10 pt-4 font-mono text-[10px] tabular-nums leading-relaxed text-[#8A8A93]">
+          <div className="mt-5 space-y-0.5 border-t border-white/10 pt-4 font-mono text-[10px] tabular-nums leading-relaxed text-[#8F8F99]">
             <div>LATEST REPO: {activeLast.Repo_Rate.toFixed(2)}%</div>
             <div>LATEST CPI: {activeLast.Headline_CPI_YoY.toFixed(2)}%</div>
             <div>CORE MEAN: {activeCoreMean.toFixed(2)}%</div>
             {(dateWindow !== "full" || shockBps !== 25) && (
-              <div className="pt-1 text-[#E63946]">
+              <div className="pt-1 text-[#FF2E4C]">
                 {dateWindow !== "full" ? `WINDOW: ${dateWindow.toUpperCase()} ` : ""}
                 {shockBps !== 25 ? `SHOCK: +${shockBps}BPS` : ""}
               </div>
@@ -490,6 +506,29 @@ export function App() {
 
         {/* Central Data Canvas + Parallax Morphing Watermark + Anchored Reticles */}
         <section className="relative flex flex-col justify-center">
+          {/* Compact Module Switcher for viewports narrower than lg (mobile / tablet) */}
+          <nav
+            aria-label="Mobile modules"
+            className="relative z-10 mb-3 flex items-center gap-1.5 overflow-x-auto pb-1 lg:hidden"
+          >
+            {VIEWS.map((v, idx) => {
+              const active = idx === activeIdx;
+              return (
+                <button
+                  key={v.id}
+                  type="button"
+                  onClick={() => selectChapter(idx)}
+                  className={`shrink-0 border px-2.5 py-1 font-mono text-[10px] font-bold tracking-widest transition ${
+                    active
+                      ? "border-[#D4FF00] bg-[#D4FF00] text-[#0B0B0D]"
+                      : "border-white/15 text-[#8F8F99] hover:border-white/35 hover:text-[#F5F2EB]"
+                  }`}
+                >
+                  {v.num} {v.label}
+                </button>
+              );
+            })}
+          </nav>
           {/* Giant Stroked Watermark with Cursor Parallax + Morph */}
           <motion.div
             aria-hidden="true"
@@ -565,6 +604,7 @@ export function App() {
                     data={data}
                     shockBps={shockBps}
                     highlightId={activeHighlight}
+                    lockedHighlightId={lockedHighlight}
                   />
                 )}
               </motion.div>

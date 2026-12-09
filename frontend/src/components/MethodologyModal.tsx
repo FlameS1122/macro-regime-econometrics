@@ -23,7 +23,7 @@ const MathBlock: React.FC<{ tex: string; accent?: "crimson" | "default" }> = ({
     <div
       className={`katex-box mt-3 overflow-x-auto border px-3.5 py-2.5 ${
         accent === "crimson"
-          ? "border-[#E63946]/30 bg-[#E63946]/[0.04]"
+          ? "border-[#FF2E4C]/35 bg-[#FF2E4C]/[0.05]"
           : "border-white/10 bg-white/[0.02]"
       }`}
       dangerouslySetInnerHTML={{ __html: html }}
@@ -108,8 +108,8 @@ export const MethodologyModal: React.FC<MethodologyModalProps> = ({
                 </p>
               </section>
 
-              <section className="border-l border-[#E63946]/60 pl-4">
-                <div className="mono-label text-[#E63946]">
+              <section className="border-l border-[#FF2E4C]/60 pl-4">
+                <div className="mono-label text-[#FF2E4C]">
                   02 // JORDÀ LOCAL PROJECTIONS (HAC)
                 </div>
                 <MathBlock
@@ -197,8 +197,8 @@ export const MethodologyModal: React.FC<MethodologyModalProps> = ({
                           <span
                             className={
                               row.adf_stationary_5pct && row.kpss_stationary_5pct
-                                ? "text-emerald-400"
-                                : "text-[#E63946]"
+                                ? "text-[#D4FF00]"
+                                : "text-[#FF2E4C]"
                             }
                           >
                             {row.adf_stationary_5pct && row.kpss_stationary_5pct
