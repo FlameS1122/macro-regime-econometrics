@@ -81,14 +81,13 @@ export const HeroCover: React.FC<HeroCoverProps> = ({
 
   return (
     <motion.div
-      key="hero-cover"
       onMouseMove={handleMouseMove}
       onTouchStart={handleTouchStart}
       onTouchEnd={handleTouchEnd}
       initial={{ opacity: 0 }}
       animate={{ opacity: 1 }}
-      exit={{ opacity: 0 }}
-      transition={{ duration: 0.4 }}
+      exit={{ opacity: 0, y: -20 }}
+      transition={{ duration: 0.28, ease: [0.22, 1, 0.36, 1] }}
       className="street-canvas relative flex h-screen w-screen flex-col justify-between overflow-hidden text-[#F5F2EB]"
     >
       {/* Kinetic 60fps 3D street-art geometric canvas */}
@@ -96,8 +95,7 @@ export const HeroCover: React.FC<HeroCoverProps> = ({
         className="pointer-events-none absolute inset-0 z-0"
         initial={{ scale: 0.98, opacity: 0 }}
         animate={{ scale: 1, opacity: 1 }}
-        exit={{ scale: 1.07, opacity: 0 }}
-        transition={{ duration: 0.52, ease: [0.22, 1, 0.36, 1] }}
+        transition={{ duration: 0.35, ease: [0.22, 1, 0.36, 1] }}
       >
         <HeroCurveCanvas series={data.series} />
       </motion.div>
@@ -117,8 +115,6 @@ export const HeroCover: React.FC<HeroCoverProps> = ({
       <motion.div
         aria-hidden="true"
         style={{ x: wmX, y: wmY }}
-        exit={{ opacity: 0, scale: 1.05 }}
-        transition={{ duration: 0.45 }}
         className="pointer-events-none absolute inset-0 z-[3] flex items-center justify-center select-none"
       >
         <div
@@ -164,9 +160,7 @@ export const HeroCover: React.FC<HeroCoverProps> = ({
       </header>
 
       {/* Asymmetric Stencil Hero Composition */}
-      <motion.section
-        exit={{ y: -36, opacity: 0, filter: "blur(6px)" }}
-        transition={{ duration: 0.52, ease: [0.22, 1, 0.36, 1] }}
+      <section
         className="relative z-10 mx-auto flex w-full max-w-6xl flex-col items-start px-6 md:px-14"
       >
         {/* Subtle dark radial backdrop behind type */}
@@ -269,7 +263,7 @@ export const HeroCover: React.FC<HeroCoverProps> = ({
             </span>
           </div>
         </motion.div>
-      </motion.section>
+      </section>
 
       {/* Continuous Street-Poster Diagonal Slash Ticker (Replaces Bento Grid) */}
       <footer className="relative z-20 border-t-2 border-white/15 bg-[#0B0B0D]/85 px-6 py-3 backdrop-blur-md md:px-12">

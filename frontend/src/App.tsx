@@ -16,7 +16,7 @@ import {
   OverviewView,
   SvarPassThroughView,
   TransmissionLagView,
-} from "./components/Visualizations";
+} from "./components/ChapterCharts";
 import type {
   DateWindowId,
   MacroResultsPayload,
@@ -118,21 +118,23 @@ export function App() {
     setHoverHighlight(null);
     setShowCover(false);
     setActiveIdx(idx);
+    window.scrollTo(0, 0);
   }, []);
 
   const enterExplorer = useCallback(
     (chapterIdx = 0) => {
-      lastWheelRef.current = Date.now() + 50; // enforces >=750ms transition lock
+      lastWheelRef.current = Date.now() + 450; // extra settle lock on cover -> overview
       selectChapter(chapterIdx);
     },
     [selectChapter]
   );
 
   const returnToCover = useCallback(() => {
-    lastWheelRef.current = Date.now() + 50;
+    lastWheelRef.current = Date.now() + 350;
     setLockedHighlight(null);
     setHoverHighlight(null);
     setShowCover(true);
+    window.scrollTo(0, 0);
   }, []);
 
   // Keyboard chapter & cover navigation
@@ -185,12 +187,15 @@ export function App() {
       }
 
       if (Math.abs(e.deltaY) < 25) return;
-      lastWheelRef.current = now;
       if (e.deltaY > 0) {
+        lastWheelRef.current = now;
         selectChapter((activeIdx + 1) % VIEWS.length);
       } else if (activeIdx === 0) {
+        // Require a longer pause at 01 OVERVIEW before scrolling back up to Cover
+        if (now - lastWheelRef.current < 1300) return;
         returnToCover();
       } else {
+        lastWheelRef.current = activeIdx === 1 ? now + 350 : now;
         selectChapter(activeIdx - 1);
       }
     },
@@ -265,7 +270,7 @@ export function App() {
 
   if (error) {
     return (
-      <div className="telemetry-canvas flex min-h-screen items-center justify-center p-8 font-mono text-sm text-[#E63946]">
+      <div className="street-canvas flex min-h-screen items-center justify-center p-8 font-mono text-sm text-[#FF2E4C]">
         TELEMETRY LOAD ERROR // {error}
       </div>
     );
@@ -273,8 +278,8 @@ export function App() {
 
   if (!data) {
     return (
-      <div className="telemetry-canvas flex min-h-screen items-center justify-center font-mono text-xs tracking-[0.2em] text-[#8A8A93]">
-        LOADING RBI // FIT 2015–2026 TELEMETRY...
+      <div className="street-canvas flex min-h-screen items-center justify-center font-mono text-xs tracking-[0.2em] text-[#F5F2EB]/60">
+        LOADING RBI // MONETARY TRANSMISSION TELEMETRY...
       </div>
     );
   }
@@ -312,6 +317,36 @@ export function App() {
 
   const progressPct = ((activeIdx + 1) / VIEWS.length) * 100;
 
+  const nodeSpecsByView: Record<
+    ViewMeta["id"],
+    Array<{ id: string; title: string; value: string; detail: string; accent: "crimson" | "white" }>
+  > = {
+    overview: [
+      { id: "peak", title: "PEAK CPI BREACH", value: `${peakPoint.Headline_CPI_YoY.toFixed(2)}%`, detail: peakPoint.label, accent: "crimson" },
+      { id: "tightening", title: "POLICY TIGHTENING", value: "+250 BPS", detail: "4.00% → 6.50%", accent: "white" },
+      { id: "breaches", title: "FIT BREACH MONTHS", value: `${activeBreachGt6} >6%`, detail: `${activeBreachLt2} <2% (${activeSeries.length}M)`, accent: "white" },
+    ],
+    decomposition: [
+      { id: "food", title: "FOOD VOLATILITY", value: `STD ${m.food_std.toFixed(2)}%`, detail: `${m.food_min.toFixed(2)}% TO +${m.food_max.toFixed(2)}%`, accent: "crimson" },
+      { id: "core", title: "CORE VOLATILITY", value: `STD ${m.core_std.toFixed(2)}%`, detail: "3.07% TO 7.09%", accent: "white" },
+      { id: "real", title: "EX-POST REAL RATE", value: `+${m.real_rate_mean.toFixed(2)}% AVG`, detail: `MIN ${m.real_rate_min.toFixed(2)}%`, accent: "white" },
+    ],
+    transmission: [
+      { id: "peak", title: "PEAK TRANSMISSION", value: `${m.peak_ccf_r.toFixed(4)} r`, detail: `LAG ${m.peak_ccf_lag}M (P=${m.peak_ccf_p.toFixed(4)})`, accent: "crimson" },
+      { id: "window", title: "SIGNIFICANT WINDOW", value: "K = 10–18M", detail: "3–6 QUARTERS (RBI)", accent: "white" },
+    ],
+    "local-projections": [
+      { id: "h18", title: `LP CORE COOLING (H=18M · +${shockBps} BPS)`, value: `${((lp18?.beta ?? -0.4875) * lpScale).toFixed(2)} PP`, detail: "P < 0.0001 (HAC)", accent: "crimson" },
+      { id: "h14", title: "AT 14 MONTHS (H=14M)", value: `${((lp14?.beta ?? -0.3824) * lpScale).toFixed(2)} PP`, detail: `P = ${lp14?.p_value.toFixed(4) ?? "0.0029"}`, accent: "white" },
+    ],
+    "svar-passthrough": [
+      { id: "fevd", title: "SVAR(2) FEVD AT H=24M", value: `${m.svar_fevd_repo_h24.toFixed(2)}%`, detail: "REPO VARIANCE SHARE", accent: "crimson" },
+      { id: "stage1", title: `STAGE 1 WACR (+${shockBps} BPS)`, value: `+${Math.round((wacr1?.pass_through_per_100bps ?? 0.95) * 100 * ptScale)} BPS`, detail: `10Y G-SEC +${Math.round((gsec18?.pass_through_per_100bps ?? 0.74) * 100 * ptScale)} BPS`, accent: "white" },
+      { id: "stage2", title: "STAGE 2 CORE CPI (H=18M)", value: `${((core18?.pass_through_per_100bps ?? -1.95) * ptScale).toFixed(2)} PP`, detail: `PER +${shockBps} BPS SHOCK`, accent: "crimson" },
+    ],
+  };
+  const telemetryNodes = nodeSpecsByView[currentView.id];
+
   return (
     <div
       onWheel={handleWheel}
@@ -331,10 +366,10 @@ export function App() {
         ) : (
           <motion.div
             key="explorer"
-            initial={{ opacity: 0, y: 18 }}
+            initial={{ opacity: 0, y: 12 }}
             animate={{ opacity: 1, y: 0 }}
-            exit={{ opacity: 0, y: 18 }}
-            transition={{ duration: 0.45, ease: [0.22, 1, 0.36, 1] }}
+            exit={{ opacity: 0, y: 12 }}
+            transition={{ duration: 0.26, ease: [0.22, 1, 0.36, 1] }}
             className="street-canvas relative flex min-h-screen flex-col justify-between overflow-hidden px-5 py-4 md:px-10 md:py-6"
           >
             {/* Street-Art Bauhaus Left Color Edge Strip */}
@@ -474,160 +509,19 @@ export function App() {
 
           {/* Dedicated Telemetry Reticle Header Strip (zero overlap with chart grid) */}
           <div className="relative z-10 mb-2 flex flex-wrap items-start justify-between gap-4 border-b border-white/10 pb-1">
-            {currentView.id === "overview" && (
-              <>
-                <TelemetryNode
-                  title="PEAK CPI BREACH"
-                  value={`${peakPoint.Headline_CPI_YoY.toFixed(2)}%`}
-                  detail={peakPoint.label}
-                  accent="crimson"
-                  active={lockedHighlight === "peak"}
-                  onClick={() => toggleHighlight("peak")}
-                  onMouseEnter={() => setHoverHighlight("peak")}
-                  onMouseLeave={() => setHoverHighlight(null)}
-                />
-                <TelemetryNode
-                  title="POLICY TIGHTENING"
-                  value="+250 BPS"
-                  detail="4.00% → 6.50%"
-                  accent="white"
-                  active={lockedHighlight === "tightening"}
-                  onClick={() => toggleHighlight("tightening")}
-                  onMouseEnter={() => setHoverHighlight("tightening")}
-                  onMouseLeave={() => setHoverHighlight(null)}
-                />
-                <TelemetryNode
-                  title="FIT BREACH MONTHS"
-                  value={`${activeBreachGt6} >6%`}
-                  detail={`${activeBreachLt2} <2% (${activeSeries.length}M)`}
-                  accent="white"
-                  active={lockedHighlight === "breaches"}
-                  onClick={() => toggleHighlight("breaches")}
-                  onMouseEnter={() => setHoverHighlight("breaches")}
-                  onMouseLeave={() => setHoverHighlight(null)}
-                />
-              </>
-            )}
-
-            {currentView.id === "decomposition" && (
-              <>
-                <TelemetryNode
-                  title="FOOD VOLATILITY"
-                  value={`STD ${m.food_std.toFixed(2)}%`}
-                  detail={`${m.food_min.toFixed(2)}% TO +${m.food_max.toFixed(2)}%`}
-                  accent="crimson"
-                  active={lockedHighlight === "food"}
-                  onClick={() => toggleHighlight("food")}
-                  onMouseEnter={() => setHoverHighlight("food")}
-                  onMouseLeave={() => setHoverHighlight(null)}
-                />
-                <TelemetryNode
-                  title="CORE VOLATILITY"
-                  value={`STD ${m.core_std.toFixed(2)}%`}
-                  detail="3.07% TO 7.09%"
-                  accent="white"
-                  active={lockedHighlight === "core"}
-                  onClick={() => toggleHighlight("core")}
-                  onMouseEnter={() => setHoverHighlight("core")}
-                  onMouseLeave={() => setHoverHighlight(null)}
-                />
-                <TelemetryNode
-                  title="EX-POST REAL RATE"
-                  value={`+${m.real_rate_mean.toFixed(2)}% AVG`}
-                  detail={`MIN ${m.real_rate_min.toFixed(2)}%`}
-                  accent="white"
-                  active={lockedHighlight === "real"}
-                  onClick={() => toggleHighlight("real")}
-                  onMouseEnter={() => setHoverHighlight("real")}
-                  onMouseLeave={() => setHoverHighlight(null)}
-                />
-              </>
-            )}
-
-            {currentView.id === "transmission" && (
-              <>
-                <TelemetryNode
-                  title="PEAK TRANSMISSION"
-                  value={`${m.peak_ccf_r.toFixed(4)} r`}
-                  detail={`LAG ${m.peak_ccf_lag}M (P=${m.peak_ccf_p.toFixed(4)})`}
-                  accent="crimson"
-                  active={lockedHighlight === "peak"}
-                  onClick={() => toggleHighlight("peak")}
-                  onMouseEnter={() => setHoverHighlight("peak")}
-                  onMouseLeave={() => setHoverHighlight(null)}
-                />
-                <TelemetryNode
-                  title="SIGNIFICANT WINDOW"
-                  value="K = 10–18M"
-                  detail="3–6 QUARTERS (RBI)"
-                  accent="white"
-                  active={lockedHighlight === "window"}
-                  onClick={() => toggleHighlight("window")}
-                  onMouseEnter={() => setHoverHighlight("window")}
-                  onMouseLeave={() => setHoverHighlight(null)}
-                />
-              </>
-            )}
-
-            {currentView.id === "local-projections" && (
-              <>
-                <TelemetryNode
-                  title={`LP CORE COOLING (H=18M · +${shockBps} BPS)`}
-                  value={`${((lp18?.beta ?? -0.4875) * lpScale).toFixed(2)} PP`}
-                  detail="P < 0.0001 (HAC)"
-                  accent="crimson"
-                  active={lockedHighlight === "h18"}
-                  onClick={() => toggleHighlight("h18")}
-                  onMouseEnter={() => setHoverHighlight("h18")}
-                  onMouseLeave={() => setHoverHighlight(null)}
-                />
-                <TelemetryNode
-                  title="AT 14 MONTHS (H=14M)"
-                  value={`${((lp14?.beta ?? -0.3824) * lpScale).toFixed(2)} PP`}
-                  detail={`P = ${lp14?.p_value.toFixed(4) ?? "0.0029"}`}
-                  accent="white"
-                  active={lockedHighlight === "h14"}
-                  onClick={() => toggleHighlight("h14")}
-                  onMouseEnter={() => setHoverHighlight("h14")}
-                  onMouseLeave={() => setHoverHighlight(null)}
-                />
-              </>
-            )}
-
-            {currentView.id === "svar-passthrough" && (
-              <>
-                <TelemetryNode
-                  title="SVAR(2) FEVD AT H=24M"
-                  value={`${m.svar_fevd_repo_h24.toFixed(2)}%`}
-                  detail="REPO VARIANCE SHARE"
-                  accent="crimson"
-                  active={lockedHighlight === "fevd"}
-                  onClick={() => toggleHighlight("fevd")}
-                  onMouseEnter={() => setHoverHighlight("fevd")}
-                  onMouseLeave={() => setHoverHighlight(null)}
-                />
-                <TelemetryNode
-                  title={`STAGE 1 WACR (+${shockBps} BPS)`}
-                  value={`+${Math.round((wacr1?.pass_through_per_100bps ?? 0.95) * 100 * ptScale)} BPS`}
-                  detail={`10Y G-SEC +${Math.round((gsec18?.pass_through_per_100bps ?? 0.74) * 100 * ptScale)} BPS`}
-                  accent="white"
-                  active={lockedHighlight === "stage1"}
-                  onClick={() => toggleHighlight("stage1")}
-                  onMouseEnter={() => setHoverHighlight("stage1")}
-                  onMouseLeave={() => setHoverHighlight(null)}
-                />
-                <TelemetryNode
-                  title="STAGE 2 CORE CPI (H=18M)"
-                  value={`${((core18?.pass_through_per_100bps ?? -1.95) * ptScale).toFixed(2)} PP`}
-                  detail={`PER +${shockBps} BPS SHOCK`}
-                  accent="crimson"
-                  active={lockedHighlight === "stage2"}
-                  onClick={() => toggleHighlight("stage2")}
-                  onMouseEnter={() => setHoverHighlight("stage2")}
-                  onMouseLeave={() => setHoverHighlight(null)}
-                />
-              </>
-            )}
+            {telemetryNodes.map((n) => (
+              <TelemetryNode
+                key={n.id}
+                title={n.title}
+                value={n.value}
+                detail={n.detail}
+                accent={n.accent}
+                active={lockedHighlight === n.id}
+                onClick={() => toggleHighlight(n.id)}
+                onMouseEnter={() => setHoverHighlight(n.id)}
+                onMouseLeave={() => setHoverHighlight(null)}
+              />
+            ))}
           </div>
 
           {/* Animated Chapter Stage */}
@@ -635,10 +529,10 @@ export function App() {
             <AnimatePresence mode="wait">
               <motion.div
                 key={currentView.id}
-                initial={{ opacity: 0, y: 16, filter: "blur(4px)" }}
-                animate={{ opacity: 1, y: 0, filter: "blur(0px)" }}
-                exit={{ opacity: 0, y: -18, filter: "blur(4px)" }}
-                transition={{ duration: 0.45, ease: [0.22, 1, 0.36, 1] }}
+                initial={{ opacity: 0, y: 12 }}
+                animate={{ opacity: 1, y: 0 }}
+                exit={{ opacity: 0, y: -12 }}
+                transition={{ duration: 0.24, ease: [0.22, 1, 0.36, 1] }}
               >
                 {currentView.id === "overview" && (
                   <OverviewView
