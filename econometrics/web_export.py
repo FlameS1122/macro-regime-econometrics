@@ -10,7 +10,7 @@ from typing import Any, Dict, List
 import numpy as np
 import pandas as pd
 
-from src.econometrics import (
+from econometrics.models import (
     compute_asymmetric_ccf,
     compute_fevd,
     compute_irf,
@@ -23,7 +23,7 @@ from src.econometrics import (
     fit_var,
     run_stationarity_suite,
 )
-from src.visualize import compute_cross_correlogram
+from econometrics.plots import compute_cross_correlogram
 
 
 def _records(df: pd.DataFrame) -> List[Dict[str, Any]]:
@@ -48,8 +48,8 @@ def _records(df: pd.DataFrame) -> List[Dict[str, Any]]:
 
 
 def build_web_payload(
-    merged_csv: Path = Path("data/processed/rbi_cpi_repo_merged_2015_2026.csv"),
-    panel_csv: Path = Path("data/processed/rbi_macro_panel_2015_2026.csv"),
+    merged_csv: Path = Path("datasets/processed/rbi_cpi_repo_merged_2015_2026.csv"),
+    panel_csv: Path = Path("datasets/processed/rbi_macro_panel_2015_2026.csv"),
     max_lag: int = 24,
 ) -> Dict[str, Any]:
     merged_df = pd.read_csv(merged_csv, parse_dates=["Date"], index_col="Date")
@@ -145,9 +145,9 @@ def build_web_payload(
 
 
 def export_web_json(
-    output_path: Path = Path("web/public/macro_results.json"),
-    merged_csv: Path = Path("data/processed/rbi_cpi_repo_merged_2015_2026.csv"),
-    panel_csv: Path = Path("data/processed/rbi_macro_panel_2015_2026.csv"),
+    output_path: Path = Path("frontend/public/macro_results.json"),
+    merged_csv: Path = Path("datasets/processed/rbi_cpi_repo_merged_2015_2026.csv"),
+    panel_csv: Path = Path("datasets/processed/rbi_macro_panel_2015_2026.csv"),
 ) -> Path:
     payload = build_web_payload(merged_csv=merged_csv, panel_csv=panel_csv)
     output_path.parent.mkdir(parents=True, exist_ok=True)
@@ -157,9 +157,9 @@ def export_web_json(
 
 if __name__ == "__main__":
     ap = argparse.ArgumentParser()
-    ap.add_argument("--output", type=Path, default=Path("web/public/macro_results.json"))
-    ap.add_argument("--merged-csv", type=Path, default=Path("data/processed/rbi_cpi_repo_merged_2015_2026.csv"))
-    ap.add_argument("--panel-csv", type=Path, default=Path("data/processed/rbi_macro_panel_2015_2026.csv"))
+    ap.add_argument("--output", type=Path, default=Path("frontend/public/macro_results.json"))
+    ap.add_argument("--merged-csv", type=Path, default=Path("datasets/processed/rbi_cpi_repo_merged_2015_2026.csv"))
+    ap.add_argument("--panel-csv", type=Path, default=Path("datasets/processed/rbi_macro_panel_2015_2026.csv"))
     args = ap.parse_args()
     out = export_web_json(args.output, args.merged_csv, args.panel_csv)
     print(f"Exported web JSON: {out}")

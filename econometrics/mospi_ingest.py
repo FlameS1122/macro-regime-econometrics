@@ -99,7 +99,7 @@ def fetch_mospi_cpi(
 
 def fetch_mospi_iip(
     base_year: str = "2011-12",
-    cache_path: Optional[Path] = Path("data/raw/mospi_iip_monthly_general.csv"),
+    cache_path: Optional[Path] = Path("datasets/raw/mospi_iip_monthly_general.csv"),
     refresh: bool = False,
 ) -> pd.DataFrame:
     if cache_path and cache_path.exists() and not refresh:
@@ -144,7 +144,7 @@ if __name__ == "__main__":
     ap = argparse.ArgumentParser()
     ap.add_argument("--dataset", choices=["cpi", "iip", "all"], default="all")
     ap.add_argument("--base-year", choices=["2012", "2024", "all"], default="all")
-    ap.add_argument("--raw-dir", type=Path, default=Path("data/raw"))
+    ap.add_argument("--raw-dir", type=Path, default=Path("datasets/raw"))
     ap.add_argument("--refresh", action="store_true")
     args = ap.parse_args()
     if args.dataset in ("iip", "all"):

@@ -356,7 +356,7 @@ def compute_regime_summary(df: pd.DataFrame) -> pd.DataFrame:
 
 if __name__ == "__main__":
     ap = argparse.ArgumentParser()
-    ap.add_argument("--csv-path", type=Path, default=Path("data/processed/rbi_macro_panel_2015_2026.csv"))
+    ap.add_argument("--csv-path", type=Path, default=Path("datasets/processed/rbi_macro_panel_2015_2026.csv"))
     ap.add_argument("--max-lag", type=int, default=24)
     args = ap.parse_args()
     df_in = pd.read_csv(args.csv_path, parse_dates=["Date"], index_col="Date")

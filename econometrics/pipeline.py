@@ -10,8 +10,8 @@ import pandas as pd
 from scipy import sparse
 from scipy.sparse.linalg import spsolve
 
-from src.fetch_mospi import MONTH_NAME_TO_NUM, fetch_mospi_iip
-from src.parse_rbi import (
+from econometrics.mospi_ingest import MONTH_NAME_TO_NUM, fetch_mospi_iip
+from econometrics.rbi_fred_ingest import (
     fy_month_to_month_end as _fy_month_to_month_end,
     load_macro_controls,
     parse_rbi_cpi_excel,
@@ -81,8 +81,8 @@ def _validate_clean_panel(df: pd.DataFrame, name: str) -> None:
 
 
 def build_merged_dataset(
-    raw_dir: Path = Path("data/raw"),
-    processed_dir: Path = Path("data/processed"),
+    raw_dir: Path = Path("datasets/raw"),
+    processed_dir: Path = Path("datasets/processed"),
     start_date: str = "2015-01-31",
 ) -> pd.DataFrame:
     cpi_df = load_and_clean_cpi(raw_dir)
@@ -120,8 +120,8 @@ def build_merged_dataset(
 
 if __name__ == "__main__":
     ap = argparse.ArgumentParser()
-    ap.add_argument("--raw-dir", type=Path, default=Path("data/raw"))
-    ap.add_argument("--processed-dir", type=Path, default=Path("data/processed"))
+    ap.add_argument("--raw-dir", type=Path, default=Path("datasets/raw"))
+    ap.add_argument("--processed-dir", type=Path, default=Path("datasets/processed"))
     ap.add_argument("--start-date", type=str, default="2015-01-31")
     args = ap.parse_args()
     df_out = build_merged_dataset(args.raw_dir, args.processed_dir, args.start_date)

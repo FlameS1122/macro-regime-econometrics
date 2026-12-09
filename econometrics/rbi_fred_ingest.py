@@ -82,7 +82,7 @@ def parse_rbi_cpi_excel(xlsx_path: Path) -> pd.DataFrame:
 def parse_rbi_repo_rate(raw_dir: Path, end_date: pd.Timestamp) -> pd.DataFrame:
     repo_files = list(raw_dir.glob("Major Monetary Policy Rates*.xlsx"))
     if not repo_files:
-        raise FileNotFoundError("Policy Repo Rate Excel file not found in data/raw/")
+        raise FileNotFoundError("Policy Repo Rate Excel file not found in datasets/raw/")
     wb = openpyxl.load_workbook(repo_files[0], data_only=True)
     ws = wb["Report 1"]
     rows = []
@@ -122,7 +122,7 @@ def fetch_fred_series(series_id: str, col_name: str, cache_path: Path, agg: str 
     return out
 
 
-def load_macro_controls(raw_dir: Path = Path("data/raw"), refresh: bool = False) -> pd.DataFrame:
+def load_macro_controls(raw_dir: Path = Path("datasets/raw"), refresh: bool = False) -> pd.DataFrame:
     df = pd.concat(
         [fetch_fred_series(sid, col, raw_dir / fname, agg=agg, refresh=refresh) for col, (sid, fname, agg) in FRED_SERIES.items()],
         axis=1,
@@ -133,7 +133,7 @@ def load_macro_controls(raw_dir: Path = Path("data/raw"), refresh: bool = False)
 
 if __name__ == "__main__":
     ap = argparse.ArgumentParser()
-    ap.add_argument("--raw-dir", type=Path, default=Path("data/raw"))
+    ap.add_argument("--raw-dir", type=Path, default=Path("datasets/raw"))
     ap.add_argument("--refresh", action="store_true")
     args = ap.parse_args()
     df = load_macro_controls(raw_dir=args.raw_dir, refresh=args.refresh)

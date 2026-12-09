@@ -10,9 +10,8 @@ import matplotlib.dates as mdates
 import matplotlib.pyplot as plt
 import numpy as np
 import pandas as pd
-from scipy import stats
 
-from src.econometrics import (
+from econometrics.models import (
     _safe_pearsonr,
     compute_fevd,
     compute_irf,
@@ -179,9 +178,9 @@ def plot_svar_fevd_and_passthrough(df: pd.DataFrame, output_path: Path, max_lag:
 
 
 def generate_all_figures(
-    csv_path: Path = Path("data/processed/rbi_cpi_repo_merged_2015_2026.csv"),
-    macro_panel_path: Path = Path("data/processed/rbi_macro_panel_2015_2026.csv"),
-    figures_dir: Path = Path("figures"),
+    csv_path: Path = Path("datasets/processed/rbi_cpi_repo_merged_2015_2026.csv"),
+    macro_panel_path: Path = Path("datasets/processed/rbi_macro_panel_2015_2026.csv"),
+    figures_dir: Path = Path("charts"),
     max_lag: int = 24,
 ) -> Tuple[Path, Path, Path, Path, Path]:
     df = pd.read_csv(csv_path, parse_dates=["Date"], index_col="Date")
@@ -197,9 +196,9 @@ def generate_all_figures(
 
 if __name__ == "__main__":
     ap = argparse.ArgumentParser()
-    ap.add_argument("--csv-path", type=Path, default=Path("data/processed/rbi_cpi_repo_merged_2015_2026.csv"))
-    ap.add_argument("--macro-panel-path", type=Path, default=Path("data/processed/rbi_macro_panel_2015_2026.csv"))
-    ap.add_argument("--figures-dir", type=Path, default=Path("figures"))
+    ap.add_argument("--csv-path", type=Path, default=Path("datasets/processed/rbi_cpi_repo_merged_2015_2026.csv"))
+    ap.add_argument("--macro-panel-path", type=Path, default=Path("datasets/processed/rbi_macro_panel_2015_2026.csv"))
+    ap.add_argument("--figures-dir", type=Path, default=Path("charts"))
     ap.add_argument("--max-lag", type=int, default=24)
     args = ap.parse_args()
     for p in generate_all_figures(args.csv_path, args.macro_panel_path, args.figures_dir, args.max_lag):
